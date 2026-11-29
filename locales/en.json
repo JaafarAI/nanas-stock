@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Nana's Stock",
+    "NSCameraUsageDescription": "Nana's Stock uses the camera to scan barcodes and take photos of your items.",
+    "NSPhotoLibraryUsageDescription": "Nana's Stock lets you choose a photo of an item from your library."
+  }
+}

@@ -1,36 +1,74 @@
 {
   "expo": {
-    "name": "KitchenAppIphone",
-    "slug": "KitchenAppIphone",
+    "name": "Nana's Stock",
+    "slug": "nanas-stock",
     "version": "1.0.0",
+    "platforms": [
+      "ios"
+    ],
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "kitchenappiphone",
+    "scheme": "nanasstock",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "bundleIdentifier": "com.jaafarkadim.nanasstock",
+      "supportsTablet": false,
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true,
+        "CFBundleDevelopmentRegion": "en",
+        "CFBundleLocalizations": [
+          "en",
+          "nl"
+        ],
+        "NSCameraUsageDescription": "Nana's Stock uses the camera to scan barcodes and take photos of your items.",
+        "NSPhotoLibraryUsageDescription": "Nana's Stock lets you choose a photo of an item from your library."
+      }
     },
-    "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false
-    },
-    "web": {
-      "output": "server",
-      "favicon": "./assets/images/favicon.png"
+    "locales": {
+      "en": "./locales/en.json",
+      "nl": "./locales/nl.json"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#ffffff",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 140,
+          "dark": {
+            "backgroundColor": "#000000",
+            "image": "./assets/images/splash-icon.png"
+          }
+        }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": [
+              "en",
+              "nl"
+            ]
+          }
+        }
+      ],
+      "expo-font",
+      "expo-sqlite",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Nana's Stock uses the camera to scan barcodes and take photos of your items.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Nana's Stock lets you choose a photo of an item from your library.",
+          "cameraPermission": "Nana's Stock uses the camera to scan barcodes and take photos of your items.",
+          "microphonePermission": false
         }
       ]
     ],

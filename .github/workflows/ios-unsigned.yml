@@ -1,0 +1,115 @@
+# Builds an UNSIGNED iPhone app (.ipa) on a Mac in GitHub's cloud.
+# Sideloadly / AltStore sign it with your Apple ID when installing.
+#
+# How to run: GitHub → your repository → Actions → "Build iPhone app (.ipa)"
+#             → Run workflow. When it's done (about 15–25 minutes), download the
+#             "NanasStock-ipa-…" file at the bottom of the run page.
+#
+# It only runs when you start it, so it never uses build minutes by itself.
+
+name: Build iPhone app (.ipa)
+
+on:
+  workflow_dispatch:
+
+# Starting a new build cancels one that's still running.
+concurrency:
+  group: ios-build
+  cancel-in-progress: true
+
+jobs:
+  # 1. Quick checks on a cheap Linux machine. If these fail, the (slower,
+  #    more expensive) Mac build doesn't start.
+  checks:
+    name: Type check, lint and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npx expo lint
+
+      - name: Tests
+        run: npx jest --ci
+
+  # 2. The iPhone build on a Mac.
+  ios:
+    name: Build unsigned .ipa
+    needs: checks
+    # macOS 26 has Xcode 26.6; Expo SDK 58 needs Xcode 26.4 or newer.
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install packages
+        run: npm ci
+
+      # Generates the native iOS project (ios/) from app.json and the config
+      # plugins, and installs the iOS libraries (CocoaPods).
+      - name: Generate iOS project
+        run: npx expo prebuild --platform ios --clean
+        env:
+          CI: 1
+
+      # Release build for a real iPhone, without signing. The JavaScript is
+      # bundled into the app, so it runs without a computer.
+      # The build number goes up with every run (run 12 → build 12).
+      - name: Build the app
+        run: |
+          set -o pipefail
+          WORKSPACE=$(ls -d ios/*.xcworkspace | head -n 1)
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          echo "Building scheme $SCHEME"
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            -quiet \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            build
+
+      # An .ipa is just a zip file with the app inside a folder called "Payload".
+      - name: Package the .ipa
+        run: |
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)
+          echo "Packaging $APP"
+          mkdir -p dist/Payload
+          cp -R "$APP" dist/Payload/
+          cd dist
+          zip -qry "NanasStock-build-${{ github.run_number }}.ipa" Payload
+          ls -lh *.ipa
+
+      - name: Upload the .ipa
+        uses: actions/upload-artifact@v5
+        with:
+          name: NanasStock-ipa-build-${{ github.run_number }}
+          path: dist/*.ipa
+          retention-days: 30
+          if-no-files-found: error
