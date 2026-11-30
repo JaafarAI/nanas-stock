@@ -3,31 +3,32 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { categoryLabel, formatQuantity } from '@/i18n/format';
-import { isRunningLow } from '@/logic/stock';
+import { stockStatus } from '@/logic/stock';
 import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
 import type { Item } from '@/types';
 
 import { ItemThumbnail } from './ItemThumbnail';
-import { LowBadge } from './LowBadge';
+import { StockBadge, statusColor } from './StockBadge';
 
 type Props = {
   item: Item;
   onPress: () => void;
 };
 
-/** One item in a list: photo, name, category, stock and a "Low" badge. */
+/** One item in a list: photo, name, category, stock and a "Low" / "Out" badge. */
 export function ItemRow({ item, onPress }: Props) {
   const { t } = useTranslation();
-  const low = isRunningLow(item.quantity, item.minimumLevel);
+  const status = stockStatus(item.quantity, item.minimumLevel);
   const quantity = formatQuantity(t, item.quantity, item.unit);
   const category = categoryLabel(t, { name: item.categoryName, isSystem: item.categoryIsSystem });
+  const statusLabel = status === 'out' ? t('item.outBadge') : status === 'low' ? t('item.lowBadge') : null;
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={[item.name, quantity, category, low ? t('item.lowBadge') : null].filter(Boolean).join(', ')}
+      accessibilityLabel={[item.name, quantity, category, statusLabel].filter(Boolean).join(', ')}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.cellPressed }]}>
       <ItemThumbnail photoPath={item.photoPath} />
       <View style={styles.texts}>
@@ -39,10 +40,10 @@ export function ItemRow({ item, onPress }: Props) {
         </Text>
       </View>
       <View style={styles.right}>
-        <Text style={[styles.quantity, low && { color: colors.orange }]} numberOfLines={1}>
+        <Text style={[styles.quantity, status !== 'ok' && { color: statusColor(status) }]} numberOfLines={1}>
           {quantity}
         </Text>
-        {low ? <LowBadge /> : null}
+        <StockBadge status={status} />
       </View>
       <SymbolView name="chevron.right" size={13} weight="semibold" tintColor={colors.tertiaryLabel} />
     </Pressable>

@@ -25,6 +25,20 @@ export function isRunningLow(quantity: number, minimumLevel: number): boolean {
   return quantity <= minimumLevel;
 }
 
+/**
+ * How an item is doing, for its color and label:
+ *   'out' → 0 left: red, "Out" / "Op"
+ *   'low' → at or below its minimum (but not 0): orange, "Low" / "Bijna op"
+ *   'ok'  → plenty
+ */
+export type StockStatus = 'ok' | 'low' | 'out';
+
+export function stockStatus(quantity: number, minimumLevel: number): StockStatus {
+  if (quantity <= 0) return 'out';
+  if (isRunningLow(quantity, minimumLevel)) return 'low';
+  return 'ok';
+}
+
 /** New quantity after adding `amount` (a whole number ≥ 1). */
 export function addStock(quantity: number, amount: number): number {
   if (!isPositiveWholeNumber(amount)) {

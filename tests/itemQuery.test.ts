@@ -1,4 +1,11 @@
-import { DEFAULT_QUERY, matchesSearch, queryItems, simplifyForSearch, type ItemQuery } from '@/logic/itemQuery';
+import {
+  DEFAULT_QUERY,
+  hasActiveFilters,
+  matchesSearch,
+  queryItems,
+  simplifyForSearch,
+  type ItemQuery,
+} from '@/logic/itemQuery';
 import type { Item } from '@/types';
 
 let nextId = 1;
@@ -51,8 +58,36 @@ describe('search', () => {
     expect(matchesSearch(milk, 'melk fruit', 'Zuivel')).toBe(false);
   });
 
-  it('an empty search shows everything', () => {
-    expect(queryItems(all, query({ search: '   ' }), label)).toHaveLength(4);
+  it('an empty search shows the normal list', () => {
+    expect(names(queryItems(all, query({ search: '   ' }), label))).toEqual(['Crème fraîche', 'Melk', 'Rijst']);
+  });
+
+  it('also finds items she is out of, which the normal list hides', () => {
+    expect(names(queryItems(all, query({ search: 'appel' }), label))).toEqual(['appels']);
+  });
+});
+
+describe('show: which items the list shows', () => {
+  it('by default ("in stock"), items at 0 are hidden so they do not clog the list', () => {
+    expect(names(queryItems(all, DEFAULT_QUERY, label))).toEqual(['Crème fraîche', 'Melk', 'Rijst']);
+  });
+
+  it('"running low" shows items at or below their minimum, but not the ones that are out', () => {
+    expect(names(queryItems(all, query({ show: 'low' }), label))).toEqual(['Melk']);
+  });
+
+  it('"out of stock" shows only the items at 0', () => {
+    expect(names(queryItems(all, query({ show: 'out' }), label))).toEqual(['appels']);
+  });
+
+  it('"all items" shows everything', () => {
+    expect(queryItems(all, query({ show: 'all' }), label)).toHaveLength(4);
+  });
+
+  it('counts as a filter only when it is not the default', () => {
+    expect(hasActiveFilters(DEFAULT_QUERY)).toBe(false);
+    expect(hasActiveFilters(query({ show: 'out' }))).toBe(true);
+    expect(hasActiveFilters(query({ categoryId: 2 }))).toBe(true);
   });
 });
 
@@ -61,36 +96,35 @@ describe('filters', () => {
     expect(names(queryItems(all, query({ categoryId: 2 }), label))).toEqual(['Crème fraîche', 'Melk']);
   });
 
-  it('only running low (at or below minimum; minimum 0 means only at 0)', () => {
-    expect(names(queryItems(all, query({ onlyLow: true }), label))).toEqual(['appels', 'Melk']);
-  });
-
   it('combine with each other and with search', () => {
-    expect(names(queryItems(all, query({ categoryId: 2, onlyLow: true }), label))).toEqual(['Melk']);
+    expect(names(queryItems(all, query({ categoryId: 2, show: 'low' }), label))).toEqual(['Melk']);
+    expect(names(queryItems(all, query({ categoryId: 3, show: 'out' }), label))).toEqual(['appels']);
     expect(names(queryItems(all, query({ categoryId: 2, search: 'creme' }), label))).toEqual(['Crème fraîche']);
   });
 });
 
-describe('sorting', () => {
+describe('sorting (showing all items)', () => {
+  const sorted = (sort: ItemQuery['sort']) => names(queryItems(all, query({ show: 'all', sort }), label));
+
   it('by name, A–Z, ignoring case', () => {
-    expect(names(queryItems(all, query({ sort: 'name' }), label))).toEqual(['appels', 'Crème fraîche', 'Melk', 'Rijst']);
+    expect(sorted('name')).toEqual(['appels', 'Crème fraîche', 'Melk', 'Rijst']);
   });
 
   it('by quantity, lowest first', () => {
-    expect(names(queryItems(all, query({ sort: 'quantity' }), label))).toEqual(['appels', 'Melk', 'Crème fraîche', 'Rijst']);
+    expect(sorted('quantity')).toEqual(['appels', 'Melk', 'Crème fraîche', 'Rijst']);
   });
 
   it('by category, then name', () => {
-    expect(names(queryItems(all, query({ sort: 'category' }), label))).toEqual(['appels', 'Rijst', 'Crème fraîche', 'Melk']);
+    expect(sorted('category')).toEqual(['appels', 'Rijst', 'Crème fraîche', 'Melk']);
   });
 
   it('by recently changed, newest first', () => {
-    expect(names(queryItems(all, query({ sort: 'updated' }), label))).toEqual(['Rijst', 'Melk', 'appels', 'Crème fraîche']);
+    expect(sorted('updated')).toEqual(['Rijst', 'Melk', 'appels', 'Crème fraîche']);
   });
 
   it('does not change the original list', () => {
     const copy = [...all];
-    queryItems(all, query({ sort: 'quantity' }), label);
+    queryItems(all, query({ show: 'all', sort: 'quantity' }), label);
     expect(all).toEqual(copy);
   });
 });

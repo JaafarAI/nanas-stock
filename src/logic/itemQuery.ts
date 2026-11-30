@@ -7,7 +7,7 @@
  */
 import type { Item } from '@/types';
 
-import { isRunningLow } from './stock';
+import { stockStatus } from './stock';
 
 export const STOCK_SORTS = ['name', 'quantity', 'category', 'updated'] as const;
 export type StockSort = (typeof STOCK_SORTS)[number];
@@ -16,17 +16,42 @@ export function isStockSort(value: unknown): value is StockSort {
   return typeof value === 'string' && (STOCK_SORTS as readonly string[]).includes(value);
 }
 
+/**
+ * Which items the Stock list shows:
+ *   inStock → everything she still has (the default; items at 0 would clog the list)
+ *   low     → running low, but not out yet
+ *   out     → only the items she's out of
+ *   all     → everything
+ */
+export const STOCK_SHOWS = ['inStock', 'low', 'out', 'all'] as const;
+export type StockShow = (typeof STOCK_SHOWS)[number];
+
 export type ItemQuery = {
   /** What she typed in the search bar. */
   search: string;
   /** Only items in this category, or null for all. */
   categoryId: number | null;
-  /** Only items that are running low. */
-  onlyLow: boolean;
+  show: StockShow;
   sort: StockSort;
 };
 
-export const DEFAULT_QUERY: ItemQuery = { search: '', categoryId: null, onlyLow: false, sort: 'name' };
+export const DEFAULT_QUERY: ItemQuery = { search: '', categoryId: null, show: 'inStock', sort: 'name' };
+
+function matchesShow(item: Item, query: ItemQuery): boolean {
+  const status = stockStatus(item.quantity, item.minimumLevel);
+  switch (query.show) {
+    case 'inStock':
+      // While searching, also find items she's out of: searching "milk" when
+      // the milk is finished should show it, not "nothing found".
+      return status !== 'out' || query.search.trim() !== '';
+    case 'low':
+      return status === 'low';
+    case 'out':
+      return status === 'out';
+    case 'all':
+      return true;
+  }
+}
 
 /**
  * Lowercase and without accents, so "creme" finds "Crème fraîche" and
@@ -73,7 +98,7 @@ export function queryItems(items: Item[], query: ItemQuery, categoryLabel: (item
   const filtered = items.filter(
     (item) =>
       (query.categoryId === null || item.categoryId === query.categoryId) &&
-      (!query.onlyLow || isRunningLow(item.quantity, item.minimumLevel)) &&
+      matchesShow(item, query) &&
       matchesSearch(item, query.search, categoryLabel(item)),
   );
 
@@ -91,7 +116,7 @@ export function queryItems(items: Item[], query: ItemQuery, categoryLabel: (item
   return [...filtered].sort(comparators[query.sort]);
 }
 
-/** True when a filter (not search or sort) hides some items. */
+/** True when a filter other than the default (not search or sort) is on. */
 export function hasActiveFilters(query: ItemQuery): boolean {
-  return query.categoryId !== null || query.onlyLow;
+  return query.categoryId !== null || query.show !== DEFAULT_QUERY.show;
 }

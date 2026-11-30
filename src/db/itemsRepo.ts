@@ -69,10 +69,14 @@ export async function listItems(db: SqlDatabase): Promise<Item[]> {
   return rows.map(toItem);
 }
 
-/** Items at or below their minimum level (see isRunningLow), A–Z. */
+/**
+ * Items at or below their minimum level (see isRunningLow): first the ones
+ * she's out of (most urgent), then the others, each A–Z.
+ */
 export async function listRunningLow(db: SqlDatabase): Promise<Item[]> {
   const rows = await db.getAll<ItemRow>(
-    `${SELECT_ITEMS} WHERE i.quantity <= i.minimum_level ORDER BY i.name COLLATE NOCASE, i.id`,
+    `${SELECT_ITEMS} WHERE i.quantity <= i.minimum_level
+     ORDER BY (i.quantity = 0) DESC, i.name COLLATE NOCASE, i.id`,
   );
   return rows.map(toItem);
 }

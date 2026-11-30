@@ -35,8 +35,12 @@ export default function TabLayout() {
         <NativeTabs.Trigger.Icon
           sf={{ default: 'exclamationmark.triangle', selected: 'exclamationmark.triangle.fill' }}
         />
-        {/* The red number on the tab: how many items are running low. Hidden at 0. */}
-        <NativeTabs.Trigger.Badge hidden={!lowCount}>{String(lowCount ?? 0)}</NativeTabs.Trigger.Badge>
+        {/*
+          The red number on the tab: how many items are running low.
+          Only added when there's at least one: Expo Router shows a badge for
+          any text, even "0", so leaving it out is the only way to hide it.
+        */}
+        {lowCount ? <NativeTabs.Trigger.Badge>{String(lowCount)}</NativeTabs.Trigger.Badge> : null}
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="settings">

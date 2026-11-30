@@ -1,4 +1,4 @@
-import { addStock, isRunningLow, isWholeNumber, removeAmount, removeOne } from '@/logic/stock';
+import { addStock, isRunningLow, isWholeNumber, removeAmount, removeOne, stockStatus } from '@/logic/stock';
 
 describe('isWholeNumber', () => {
   it('accepts 0 and positive integers', () => {
@@ -24,6 +24,23 @@ describe('isRunningLow', () => {
     expect(isRunningLow(1, 2)).toBe(true);
     expect(isRunningLow(2, 2)).toBe(true);
     expect(isRunningLow(3, 2)).toBe(false);
+  });
+});
+
+describe('stockStatus', () => {
+  it('is "out" at 0, whatever the minimum', () => {
+    expect(stockStatus(0, 0)).toBe('out');
+    expect(stockStatus(0, 3)).toBe('out');
+  });
+
+  it('is "low" at or below the minimum, above 0', () => {
+    expect(stockStatus(1, 2)).toBe('low');
+    expect(stockStatus(2, 2)).toBe('low');
+  });
+
+  it('is "ok" above the minimum', () => {
+    expect(stockStatus(3, 2)).toBe('ok');
+    expect(stockStatus(1, 0)).toBe('ok');
   });
 });
 

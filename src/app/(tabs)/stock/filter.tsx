@@ -3,7 +3,7 @@
  * Every tap applies right away; Done (or swiping down) closes it.
  */
 import { useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { GroupedSection } from '@/components/GroupedSection';
@@ -14,7 +14,7 @@ import { useDatabase } from '@/db/DatabaseProvider';
 import { haptics } from '@/feedback/haptics';
 import { useDbQuery } from '@/hooks/useDbQuery';
 import { categoryLabel } from '@/i18n/format';
-import { STOCK_SORTS } from '@/logic/itemQuery';
+import { STOCK_SHOWS, STOCK_SORTS } from '@/logic/itemQuery';
 import { setStockSort, updateStockFilters, useStockFilters } from '@/state/stockFilters';
 import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
@@ -43,17 +43,15 @@ export default function FilterSheet() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        <GroupedSection header={t('filters.showSection')}>
-          <ListRow
-            title={t('filters.onlyLow')}
-            accessory={
-              <Switch
-                value={filters.onlyLow}
-                onValueChange={(onlyLow) => pick({ onlyLow })}
-                accessibilityLabel={t('filters.onlyLow')}
-              />
-            }
-          />
+        <GroupedSection header={t('filters.showSection')} footer={t('filters.showFooter')}>
+          {STOCK_SHOWS.map((show) => (
+            <ListRow
+              key={show}
+              title={t(`filters.show.${show}`)}
+              checked={filters.show === show}
+              onPress={() => pick({ show })}
+            />
+          ))}
         </GroupedSection>
 
         <GroupedSection header={t('filters.sortSection')}>

@@ -336,7 +336,8 @@ describe('running low and recently changed', () => {
     await create({ name: 'Eggs', quantity: 3, minimumLevel: 2 }); // above: fine
     await create({ name: 'Tea', quantity: 1, minimumLevel: 0 }); // above 0 with minimum 0: fine
 
-    expect((await listRunningLow(db)).map((i) => i.name)).toEqual(['Milk', 'Rice']);
+    // Out of stock first (Rice at 0), then the rest A–Z.
+    expect((await listRunningLow(db)).map((i) => i.name)).toEqual(['Rice', 'Milk']);
     expect(await countRunningLow(db)).toBe(2);
   });
 

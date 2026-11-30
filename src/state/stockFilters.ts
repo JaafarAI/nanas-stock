@@ -10,17 +10,17 @@ import { useSyncExternalStore } from 'react';
 
 import { getSetting, setSetting } from '@/db/settingsRepo';
 import type { SqlDatabase } from '@/db/sql';
-import { isStockSort, type StockSort } from '@/logic/itemQuery';
+import { DEFAULT_QUERY, isStockSort, type StockShow, type StockSort } from '@/logic/itemQuery';
 
 export type StockFilters = {
   categoryId: number | null;
-  onlyLow: boolean;
+  show: StockShow;
   sort: StockSort;
 };
 
 const SORT_SETTING = 'stock.sort';
 
-let filters: StockFilters = { categoryId: null, onlyLow: false, sort: 'name' };
+let filters: StockFilters = { categoryId: null, show: DEFAULT_QUERY.show, sort: DEFAULT_QUERY.sort };
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -40,7 +40,7 @@ export function updateStockFilters(changes: Partial<StockFilters>): void {
 }
 
 export function clearStockFilters(): void {
-  updateStockFilters({ categoryId: null, onlyLow: false });
+  updateStockFilters({ categoryId: null, show: DEFAULT_QUERY.show });
 }
 
 /** Changes the sort order and remembers it. */

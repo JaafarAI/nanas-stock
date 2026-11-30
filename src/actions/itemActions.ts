@@ -12,7 +12,7 @@ import { haptics } from '@/feedback/haptics';
 import { showToast } from '@/feedback/toast';
 import { formatQuantity } from '@/i18n/format';
 import { isRunningLow } from '@/logic/stock';
-import { addedMessage, removedMessage } from '@/scanner/messages';
+import { addedMessage, removedAmountMessage, removedMessage } from '@/scanner/messages';
 import { deletePhoto } from '@/services/photos';
 import type { Item } from '@/types';
 
@@ -69,14 +69,9 @@ export function askRemoveAmountAction(context: Context, item: Item): void {
           }
           const result = await removeStock(db, item.id, amount);
           if (result.kind === 'removed') {
+            const low = isRunningLow(result.item.quantity, result.item.minimumLevel);
             haptics.success();
-            showToast(
-              t('item.removedAmount', {
-                count: amount,
-                name: result.item.name,
-                stock: formatQuantity(t, result.item.quantity, result.item.unit),
-              }),
-            );
+            showToast(removedAmountMessage(t, result.item, amount), low ? 'warning' : 'success');
           } else if (result.kind === 'alreadyZero') {
             warnAlreadyZero(t, item);
           } else if (result.kind === 'moreThanInStock') {

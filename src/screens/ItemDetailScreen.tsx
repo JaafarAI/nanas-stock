@@ -16,7 +16,7 @@ import { GroupedSection } from '@/components/GroupedSection';
 import { HeaderButton } from '@/components/HeaderButton';
 import { ItemThumbnail } from '@/components/ItemThumbnail';
 import { ListRow } from '@/components/ListRow';
-import { LowBadge } from '@/components/LowBadge';
+import { StockBadge, statusColor } from '@/components/StockBadge';
 import { useDatabase } from '@/db/DatabaseProvider';
 import { addStock, getItem } from '@/db/itemsRepo';
 import type { SqlDatabase } from '@/db/sql';
@@ -24,7 +24,7 @@ import { haptics } from '@/feedback/haptics';
 import { showToast } from '@/feedback/toast';
 import { useDbQuery } from '@/hooks/useDbQuery';
 import { capitalize, categoryLabel, unitLabel } from '@/i18n/format';
-import { isRunningLow } from '@/logic/stock';
+import { stockStatus } from '@/logic/stock';
 import { addedMessage } from '@/scanner/messages';
 import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
@@ -51,7 +51,7 @@ export default function ItemDetailScreen() {
     );
   }
 
-  const low = isRunningLow(item.quantity, item.minimumLevel);
+  const stock = stockStatus(item.quantity, item.minimumLevel);
   const context = { t, db };
 
   const increase = async () => {
@@ -82,7 +82,7 @@ export default function ItemDetailScreen() {
             <Text style={styles.category}>
               {categoryLabel(t, { name: item.categoryName, isSystem: item.categoryIsSystem })}
             </Text>
-            {low ? <LowBadge /> : null}
+            <StockBadge status={stock} />
           </View>
         </View>
 
@@ -95,7 +95,9 @@ export default function ItemDetailScreen() {
               onPress={() => void removeOneAction(context, item)}
             />
             <View style={styles.stockTexts} accessible accessibilityLabel={`${item.quantity} ${unitLabel(t, item.unit, item.quantity)}`}>
-              <Text style={[styles.stockNumber, low && { color: colors.orange }]}>{item.quantity}</Text>
+              <Text style={[styles.stockNumber, stock !== 'ok' && { color: statusColor(stock) }]}>
+                {item.quantity}
+              </Text>
               <Text style={styles.stockUnit}>{unitLabel(t, item.unit, item.quantity)}</Text>
             </View>
             <BigRoundButton symbol="plus" label={t('item.increase')} onPress={() => void increase()} />

@@ -1,6 +1,8 @@
 /**
- * The Stock tab: every item, with Apple's search bar under the title, a
- * Filter & Sort button and a + button. Swipe a row left for −1 / Delete.
+ * The Stock tab: the items she has (items at 0 are hidden unless she picks
+ * "Out of stock" or "All items" in Filter & Sort, or searches for them),
+ * with Apple's search bar, a Filter & Sort button and a + button.
+ * Swipe a row left for −1 / Delete.
  */
 import { Stack, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -15,7 +17,7 @@ import { useDatabase } from '@/db/DatabaseProvider';
 import { listItems } from '@/db/itemsRepo';
 import { useDbQuery } from '@/hooks/useDbQuery';
 import { categoryLabel } from '@/i18n/format';
-import { hasActiveFilters, queryItems, type ItemQuery } from '@/logic/itemQuery';
+import { DEFAULT_QUERY, hasActiveFilters, queryItems, type ItemQuery } from '@/logic/itemQuery';
 import { clearStockFilters, loadStockSort, useStockFilters } from '@/state/stockFilters';
 import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
@@ -40,7 +42,7 @@ export default function StockScreen() {
   const query: ItemQuery = {
     search,
     categoryId: filterCategory?.id ?? null,
-    onlyLow: filters.onlyLow,
+    show: filters.show,
     sort: filters.sort,
   };
   const labelFor = (item: Item) => categoryLabel(t, { name: item.categoryName, isSystem: item.categoryIsSystem });
@@ -48,13 +50,23 @@ export default function StockScreen() {
   const filtering = hasActiveFilters(query);
 
   const activeFilterNames = [
+    query.show !== DEFAULT_QUERY.show ? t(`filters.show.${query.show}`) : null,
     filterCategory ? categoryLabel(t, filterCategory) : null,
-    query.onlyLow ? t('filters.onlyLow') : null,
   ].filter((name): name is string => name !== null);
+
+  // Everything she has is used up: say where those items went, instead of "nothing found".
+  const allOut =
+    items !== undefined &&
+    items.length > 0 &&
+    !filtering &&
+    search.trim() === '' &&
+    items.every((item) => item.quantity === 0);
 
   let emptyComponent = <></>;
   if (items && items.length === 0) {
     emptyComponent = <EmptyState symbol="shippingbox" title={t('stock.emptyTitle')} message={t('stock.emptyMessage')} />;
+  } else if (allOut) {
+    emptyComponent = <EmptyState symbol="cart" title={t('stock.allOutTitle')} message={t('stock.allOutMessage')} />;
   } else if (items) {
     emptyComponent = (
       <EmptyState symbol="magnifyingglass" title={t('stock.noMatchesTitle')} message={t('stock.noMatchesMessage')} />

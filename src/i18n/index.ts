@@ -3,6 +3,9 @@
  * Import this file at the top of the root layout; after that, any component
  * can call `const { t } = useTranslation();` and use `t('home.title')`.
  */
+// Must come first: correct singular/plural rules on the iPhone (see the file).
+import './intlPolyfills';
+
 import { createInstance } from 'i18next';
 import { getLocales } from 'expo-localization';
 import { initReactI18next } from 'react-i18next';
